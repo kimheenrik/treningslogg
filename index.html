@@ -2,7 +2,7 @@
 <html lang="no">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Treningslogg</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -28,7 +28,7 @@
   --serie2: var(--rosa); --fail: #ff8fcb; --ok: var(--hvit); --fare: #ff8fcb;
   --uskarp: blur(22px) saturate(140%);
 }
-* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 html { background: var(--dyp); }
 html, body { margin: 0; color: var(--tekst);
   font: 16px/1.45 "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
@@ -131,7 +131,7 @@ svg text { fill: var(--dempet); font-size: 18px; }
 .detalj-tabell td, .detalj-tabell th { padding: 7px 4px; border-top: 1px solid var(--linje); text-align: left; }
 .detalj-tabell th { color: var(--dempet); font-weight: 500; border-top: 0; }
 .topplinje { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-.topplinje input { width: auto; max-width: 150px; padding: 8px 12px; font-size: 14px; border-radius: 999px; }
+.topplinje input { width: auto; max-width: 150px; padding: 8px 12px; font-size: 16px; border-radius: 999px; }
 .ko { font-size: 13px; color: var(--fail); margin-top: 8px; }
 </style>
 </head>
