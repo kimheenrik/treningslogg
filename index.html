@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Trening">
-<meta name="theme-color" content="#0593C6">
+<meta name="theme-color" content="#17181b">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
@@ -17,61 +17,51 @@
 <link rel="icon" href="ikon-192.png">
 <style>
 :root {
-  --blaa: #0593C6; --rosa: #D83995; --hvit: #FCFFFF;
-  --dyp: #04395a;
-  --tekst: var(--hvit); --dempet: rgba(252, 255, 255, .68);
-  --glass: rgba(252, 255, 255, .13); --glass-sterk: rgba(252, 255, 255, .22);
-  --kant: rgba(252, 255, 255, .26); --linje: rgba(252, 255, 255, .16);
-  --felt: rgba(252, 255, 255, .12);
-  --kort: rgba(4, 57, 90, .55);
-  --aksent: var(--hvit); --aksent-tekst: #06344f;
-  --serie2: var(--rosa); --fail: #ff8fcb; --ok: var(--hvit); --fare: #ff8fcb;
-  --uskarp: blur(22px) saturate(140%);
+  /* Samme farger som Workspace: mørk grafitt, isblå og en dempet fjord bak */
+  --blaa: #9ccbff; --god: #4cc46f; --varsel: #ff9d6e; --lop: #ffc27a;
+  --bunn: #17181b; --tekst: #f4f6fa; --dempet: #b7bec9;
+  --kant: rgba(190, 205, 230, .2); --linje: rgba(190, 205, 230, .16); --kantlys: rgba(214, 226, 245, .42);
+  --felt: rgba(17, 18, 21, .6); --glass-sterk: rgba(90, 115, 155, .3);
+  --kort: #1e2127; --kortflate: linear-gradient(180deg, rgba(24, 26, 31, .74), rgba(30, 33, 39, .8));
+  --lys: #e9f1fc; --aksent: var(--blaa); --aksent-tekst: #17181b;
+  --serie2: var(--lop); --fail: var(--varsel); --ok: var(--god);
+  --uskarp: blur(18px);
+  color-scheme: dark;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
-html { background: var(--dyp); }
+html { background: var(--bunn); }
 html, body { margin: 0; color: var(--tekst);
   font: 16px/1.45 "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
 body { padding: env(safe-area-inset-top) 0 calc(84px + env(safe-area-inset-bottom)); min-height: 100vh; }
 
-/* Bakgrunn: uskarpe farger på blått, med tynne loddrette striper over */
-body::before { content: ""; position: fixed; inset: -20%; z-index: -2;
-  background:
-    radial-gradient(38% 30% at 62% 38%, rgba(216, 57, 149, .95), transparent 70%),
-    radial-gradient(30% 26% at 42% 52%, rgba(255, 150, 120, .55), transparent 70%),
-    radial-gradient(45% 40% at 25% 20%, rgba(5, 147, 198, 1), transparent 70%),
-    radial-gradient(50% 45% at 80% 85%, rgba(5, 147, 198, .9), transparent 70%),
-    linear-gradient(170deg, #0593C6 0%, #057cb0 45%, #04395a 100%);
-  filter: blur(40px); }
-body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
-  background: repeating-linear-gradient(90deg, rgba(252, 255, 255, .07) 0 1px, transparent 1px 9px); }
+/* Bakgrunn: fjorden fra Workspace, med et mørkt slør over */
+body::before, body::after { content: ""; position: fixed; inset: 0; pointer-events: none; }
+body::before { z-index: -2; background: url(fjord.svg) center / cover; }
+body::after { z-index: -1; background: var(--bunn); opacity: .6; }
 
 main { max-width: 560px; margin: 0 auto; padding: 16px; }
-h1 { font-size: 34px; font-weight: 300; letter-spacing: -.02em; line-height: 1.05; margin: 10px 0 16px; }
-h2 { font-size: 12px; margin: 0 0 10px; color: var(--dempet); font-weight: 500;
-  text-transform: uppercase; letter-spacing: .12em; }
-.kort { background: var(--glass); border: 1px solid var(--kant); border-radius: 22px;
+h1 { font-size: 30px; font-weight: 300; line-height: 1.2; margin: 10px 0 16px; }
+h2 { font-size: 17px; margin: 0 0 12px; font-weight: 500; }
+.kort { background: var(--kortflate); border: 1px solid var(--linje); border-bottom-color: var(--kantlys); border-radius: 22px;
   padding: 16px; margin-bottom: 14px;
-  -webkit-backdrop-filter: var(--uskarp); backdrop-filter: var(--uskarp);
-  box-shadow: 0 10px 30px rgba(4, 30, 50, .18); }
+  -webkit-backdrop-filter: var(--uskarp); backdrop-filter: var(--uskarp); }
 label { display: block; font-size: 12px; color: var(--dempet); margin-bottom: 6px; letter-spacing: .04em; }
 input, select, textarea { width: 100%; font: inherit; color: var(--tekst); background: var(--felt);
   border: 1px solid var(--kant); border-radius: 14px; padding: 12px 14px; outline: none; }
 input::placeholder { color: var(--dempet); }
-input:focus, select:focus { border-color: var(--hvit); background: var(--glass-sterk); }
+input:focus, select:focus { border-color: var(--blaa); }
 select { appearance: none; -webkit-appearance: none; font-weight: 500;
-  background-image: linear-gradient(45deg, transparent 50%, var(--hvit) 50%), linear-gradient(135deg, var(--hvit) 50%, transparent 50%);
+  background-image: linear-gradient(45deg, transparent 50%, var(--dempet) 50%), linear-gradient(135deg, var(--dempet) 50%, transparent 50%);
   background-position: calc(100% - 20px) 50%, calc(100% - 15px) 50%; background-size: 5px 5px; background-repeat: no-repeat;
   background-color: var(--felt); }
-select option { color: #06344f; }
-input[type=date] { color-scheme: dark; }
 input[type=number] { font-size: 26px; font-weight: 300; text-align: center; padding: 10px 4px; }
 .rad { display: flex; gap: 12px; }
 .rad > * { flex: 1; min-width: 0; }
 button { font: inherit; border: 1px solid var(--kant); border-radius: 999px; padding: 13px 18px; cursor: pointer;
   background: var(--felt); color: var(--tekst); }
-button.hoved { background: var(--hvit); color: var(--aksent-tekst); border-color: var(--hvit);
-  font-weight: 600; width: 100%; font-size: 17px; padding: 16px; box-shadow: 0 8px 24px rgba(4, 30, 50, .25); }
+button.hoved { background: var(--lys); color: var(--aksent-tekst); border-color: transparent;
+  font-weight: 600; width: 100%; font-size: 17px; padding: 16px; }
+:focus-visible { outline: 2px solid var(--blaa); outline-offset: 2px; }
 button.hoved:active { transform: scale(.98); }
 button.liten { padding: 7px 14px; font-size: 13px; }
 button:disabled { opacity: .5; }
@@ -80,8 +70,8 @@ button:disabled { opacity: .5; }
 .brytere { display: flex; gap: 8px; margin: 14px 0; }
 .bryter { flex: 1; text-align: center; padding: 11px; border-radius: 999px; background: var(--felt);
   border: 1px solid var(--kant); font-size: 15px; user-select: none; cursor: pointer; }
-.bryter.pa { background: var(--rosa); border-color: var(--rosa); color: var(--hvit); font-weight: 600; }
-.bryter.pa.oppv { background: var(--glass-sterk); border-color: var(--hvit); }
+.bryter.pa { background: var(--varsel); border-color: var(--varsel); color: var(--aksent-tekst); font-weight: 600; }
+.bryter.pa.oppv { background: var(--glass-sterk); border-color: var(--blaa); color: var(--tekst); }
 .forrige { font-size: 14px; color: var(--dempet); margin-top: 10px; }
 .forrige b { color: var(--tekst); font-weight: 600; }
 .sett-liste { list-style: none; padding: 0; margin: 0; }
@@ -92,7 +82,7 @@ button:disabled { opacity: .5; }
 .sett-liste .verdi { flex: 1; font-weight: 500; font-size: 17px; }
 .merke { font-size: 12px; padding: 3px 9px; border-radius: 99px; background: var(--felt); color: var(--dempet);
   border: 1px solid var(--linje); }
-.merke.f { background: var(--rosa); border-color: var(--rosa); color: var(--hvit); }
+.merke.f { background: none; border-color: var(--varsel); color: var(--varsel); }
 .slett { background: none; border: 0; color: var(--dempet); padding: 4px 8px; font-size: 18px; }
 .veksle { display: flex; width: 100%; background: none; border: 0; border-radius: 0; padding: 0;
   color: var(--tekst); text-align: left; cursor: pointer; }
@@ -102,20 +92,20 @@ button:disabled { opacity: .5; }
 .ovelse-logg.lukket .sett-liste { display: none; }
 .ovelse-logg.lukket .sammendrag { display: block; }
 .ovelse-logg.lukket .pil { transform: rotate(0deg); }
-.slett.bekreft { background: var(--rosa); color: var(--hvit); font-size: 13px; font-weight: 600; padding: 6px 12px; }
+.slett.bekreft { background: var(--varsel); color: var(--aksent-tekst); font-size: 13px; font-weight: 600; padding: 6px 12px; }
 .ovelse-tittel { display: flex; justify-content: space-between; align-items: baseline; margin: 2px 0 6px; }
 .ovelse-tittel strong { font-size: 17px; font-weight: 600; }
 .dempet { color: var(--dempet); font-size: 14px; }
 nav { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(12px + env(safe-area-inset-bottom));
-  display: flex; gap: 4px; padding: 5px; width: min(320px, calc(100% - 32px));
-  background: var(--glass-sterk); border: 1px solid var(--kant); border-radius: 999px; z-index: 5;
-  -webkit-backdrop-filter: var(--uskarp); backdrop-filter: var(--uskarp); box-shadow: 0 10px 30px rgba(4, 30, 50, .3); }
+  display: flex; gap: 4px; padding: 5px; width: min(360px, calc(100% - 32px));
+  background: rgba(24, 28, 36, .82); border: 1px solid var(--kant); border-radius: 999px; z-index: 5;
+  -webkit-backdrop-filter: var(--uskarp); backdrop-filter: var(--uskarp); box-shadow: 0 10px 30px rgba(0, 0, 0, .35); }
 nav button { flex: 1; border: 0; background: none; padding: 11px 0; color: var(--dempet); font-weight: 500; }
-nav button.aktiv { background: var(--hvit); color: var(--aksent-tekst); font-weight: 600; }
+nav button.aktiv { background: var(--lys); color: var(--aksent-tekst); font-weight: 600; }
 .skjult { display: none !important; }
 .melding { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(86px + env(safe-area-inset-bottom));
-  background: var(--hvit); color: var(--aksent-tekst); padding: 11px 18px; border-radius: 999px; font-size: 15px;
-  font-weight: 500; z-index: 10; max-width: calc(100% - 32px); box-shadow: 0 8px 24px rgba(4, 30, 50, .3); }
+  background: var(--lys); color: var(--aksent-tekst); padding: 11px 18px; border-radius: 999px; font-size: 15px;
+  font-weight: 500; z-index: 10; max-width: calc(100% - 32px); box-shadow: 0 8px 24px rgba(0, 0, 0, .35); }
 .tall-rutenett { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .tall-rutenett div { background: var(--felt); border: 1px solid var(--linje); border-radius: 16px; padding: 12px; }
 .tall-rutenett b { display: block; font-size: 30px; font-weight: 300; line-height: 1.1; font-variant-numeric: tabular-nums; }
@@ -124,14 +114,43 @@ nav button.aktiv { background: var(--hvit); color: var(--aksent-tekst); font-wei
 .ovelse-kort .topp { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .ovelse-kort .rm { font-size: 28px; font-weight: 300; letter-spacing: -.01em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .endring { font-size: 13px; font-weight: 600; padding: 2px 8px; border-radius: 99px; background: var(--felt); }
-.endring.opp { background: var(--hvit); color: var(--aksent-tekst); }
-.endring.ned { background: var(--rosa); color: var(--hvit); }
+.endring.opp { background: rgba(40, 110, 62, .3); color: #6fdc92; }
+.endring.ned { background: rgba(255, 157, 110, .16); color: var(--varsel); }
 svg text { fill: var(--dempet); font-size: 18px; }
 .detalj-tabell { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
 .detalj-tabell td, .detalj-tabell th { padding: 7px 4px; border-top: 1px solid var(--linje); text-align: left; }
 .detalj-tabell th { color: var(--dempet); font-weight: 500; border-top: 0; }
 .topplinje { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .topplinje input { width: auto; max-width: 150px; padding: 8px 12px; font-size: 16px; border-radius: 999px; }
+/* Kropp */
+.okt-velger { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.okt-velger div { text-align: center; }
+.okt-velger strong { display: block; font-size: 17px; font-weight: 500; }
+.okt-velger button { flex: none; width: 44px; height: 44px; padding: 0; font-size: 22px; line-height: 1; }
+.okt-velger button:disabled { opacity: .3; }
+.kropp { display: block; width: 100%; max-width: 420px; margin: 10px auto 0; }
+.kropp text { font-size: 12px; }
+.omriss { fill: #2a2f37; stroke: #2a2f37; stroke-width: 1; }
+.muskel { fill: #414954; cursor: pointer; }
+.muskel.hoved { fill: var(--blaa); }
+.muskel.hjelp { fill: #55779f; }
+.muskel.valgt { stroke: #fff; stroke-width: 1.6; }
+.forklaring { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; font-size: 13px; color: var(--dempet); margin-top: 8px; }
+.forklaring span { display: inline-flex; align-items: center; gap: 7px; }
+.forklaring i { width: 12px; height: 12px; border-radius: 3px; background: #414954; }
+.forklaring .hoved { background: var(--blaa); } .forklaring .hjelp { background: #55779f; }
+.muskel-info { min-height: 42px; margin: 12px 0 0; text-align: center; font-size: 14px; color: var(--dempet); }
+.muskel-info b { color: var(--tekst); font-weight: 600; }
+.linje { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px; border: 1px solid transparent;
+  border-radius: 13px; background: none; text-align: left; }
+.linje > span { flex: 1; min-width: 0; }
+.linje strong { display: block; font-weight: 500; }
+.linje em { flex: none; font-style: normal; font-size: 14px; font-variant-numeric: tabular-nums; }
+.linje[aria-pressed=true] { border-color: rgba(156, 203, 255, .55); background: rgba(90, 115, 155, .2); }
+.linje .prikk { flex: none; width: 10px; height: 10px; border-radius: 50%; background: #55779f; }
+.linje .prikk.hoved { background: var(--blaa); }
+.linjer { margin: 0 -10px; }
+
 .ko { font-size: 13px; color: var(--fail); margin-top: 8px; }
 </style>
 </head>
@@ -217,12 +236,21 @@ svg text { fill: var(--dempet); font-size: 18px; }
   <div id="ovelser"></div>
 </main>
 
+<!-- Kropp -->
+<main id="side-kropp" class="skjult">
+  <h1>Kropp</h1>
+  <div id="kropp-okt"></div>
+  <div id="kropp-okter"></div>
+</main>
+
 <nav id="meny" class="skjult">
   <button data-side="logg" class="aktiv">Logg</button>
   <button data-side="analyse">Analyse</button>
+  <button data-side="kropp">Kropp</button>
 </nav>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="muskler.js"></script>
 <script>
 const SUPABASE_URL = "https://cpwzeoyctimvxpgizhoj.supabase.co";
 const SUPABASE_NOKKEL = "sb_publishable_0t4TAHFfCWiBfbck1gmc-Q_MIUBV8y5";
@@ -257,7 +285,7 @@ async function start() {
 }
 function visInnlogging() {
   $("innlogging").classList.remove("skjult");
-  ["side-logg", "side-analyse", "meny"].forEach(i => $(i).classList.add("skjult"));
+  ["side-logg", "side-analyse", "side-kropp", "meny"].forEach(i => $(i).classList.add("skjult"));
 }
 $("logg-inn").onclick = async () => {
   $("inn-melding").textContent = "Logger inn …";
@@ -579,12 +607,88 @@ function visDetalj(o, per) {
   el.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
+// ---------- kropp ----------
+let valgtOkt = null, valgtMuskel = null, antallOkter = 10;
+const datoLang = d => { const t = new Date(d + "T12:00:00").toLocaleDateString("nb-NO", { weekday: "long", day: "numeric", month: "long" });
+  return t[0].toUpperCase() + t.slice(1); };
+const settOrd = n => `${n} sett`;
+
+function tegnKropp() {
+  // Én økt = én dato med minst ett arbeidssett, nyeste først
+  const per = new Map();
+  for (const s of [...alleSett, ...lesKo()]) {
+    if (s.oppvarming) continue;
+    if (!per.has(s.dato)) per.set(s.dato, []);
+    per.get(s.dato).push(s);
+  }
+  const datoer = [...per.keys()].sort().reverse();
+  if (!datoer.length) {
+    $("kropp-okt").innerHTML = `<p class="dempet">Ingen økter ennå. Logg et sett, så ser du musklene her.</p>`;
+    $("kropp-okter").innerHTML = ""; return;
+  }
+  if (!per.has(valgtOkt)) valgtOkt = datoer[0];
+  const okter = new Map(datoer.map(d => [d, musklerIOkt(per.get(d))]));
+  const i = datoer.indexOf(valgtOkt), { liste, ukjente } = okter.get(valgtOkt);
+  const niva = Object.fromEntries(liste.map(g => [g.id, g.hoved ? "hoved" : "hjelp"]));
+  const antallSett = g => [g.hoved ? settOrd(g.hoved) : "", g.hjelp ? `${settOrd(g.hjelp)} som hjelp` : ""].filter(Boolean).join(" + ");
+
+  let info = "Trykk på en muskel for å se hva som trente den.";
+  if (valgtMuskel) {
+    const g = liste.find(x => x.id === valgtMuskel);
+    const sist = datoer.find(d => d < valgtOkt && okter.get(d).liste.some(x => x.id === valgtMuskel && x.hoved));
+    info = `<b>${MUSKLER[valgtMuskel]}</b>: ` + (g ? `${antallSett(g)}<br>${g.ovelser.map(esc).join(", ")}`
+      : `ikke trent i denne økta<br>${sist ? `Sist som hovedmuskel ${datoKort(sist)}` : "Ingen tidligere økt som hovedmuskel"}`);
+  }
+
+  $("kropp-okt").innerHTML = `
+    <div class="kort">
+      <div class="okt-velger">
+        <button data-okt="${datoer[i + 1] || ""}" ${datoer[i + 1] ? "" : "disabled"} aria-label="Forrige økt">‹</button>
+        <div><strong>${datoLang(valgtOkt)}</strong><span class="dempet">${settOrd(per.get(valgtOkt).length)} · ${new Set(per.get(valgtOkt).map(s => s.ovelse)).size} øvelser</span></div>
+        <button data-okt="${datoer[i - 1] || ""}" ${datoer[i - 1] ? "" : "disabled"} aria-label="Neste økt">›</button>
+      </div>
+      ${tegnKroppSvg(niva, valgtMuskel)}
+      <div class="forklaring"><span><i class="hoved"></i>Hovedmuskel</span><span><i class="hjelp"></i>Hjelpemuskel</span><span><i></i>Ikke trent</span></div>
+      <p class="muskel-info" aria-live="polite">${info}</p>
+    </div>
+    <div class="kort">
+      <h2>Muskelgrupper i økta</h2>
+      <div class="linjer">${liste.map(g => `
+        <button class="linje" data-muskel="${g.id}" aria-pressed="${g.id === valgtMuskel}">
+          <i class="prikk ${g.hoved ? "hoved" : ""}"></i>
+          <span><strong>${MUSKLER[g.id]}</strong><span class="dempet">${g.ovelser.map(esc).join(", ")}</span></span>
+          <em>${g.hoved ? settOrd(g.hoved) : ""}${g.hjelp ? `<span class="dempet">${g.hoved ? " + " + g.hjelp : settOrd(g.hjelp)} hjelp</span>` : ""}</em>
+        </button>`).join("")}</div>
+      ${ukjente.length ? `<p class="ko">Vet ikke hvilke muskler dette trener, så det er ikke med: ${ukjente.map(esc).join(", ")}</p>` : ""}
+    </div>`;
+
+  $("kropp-okter").innerHTML = `
+    <div class="kort">
+      <h2>Økter</h2>
+      <div class="linjer">${datoer.slice(0, antallOkter).map(d => `
+        <button class="linje" data-okt="${d}" aria-pressed="${d === valgtOkt}">
+          <span><strong>${datoLang(d)}</strong><span class="dempet">${okter.get(d).liste.filter(g => g.hoved).map(g => MUSKLER[g.id]).join(" · ") || "Ukjente øvelser"}</span></span>
+          <em>${settOrd(per.get(d).length)}</em>
+        </button>`).join("")}</div>
+      ${datoer.length > antallOkter ? `<button class="liten" id="flere-okter" style="margin-top:8px">Vis flere</button>` : ""}
+    </div>`;
+
+  document.querySelectorAll("#side-kropp [data-muskel]").forEach(el => el.onclick = () => {
+    valgtMuskel = valgtMuskel === el.dataset.muskel ? null : el.dataset.muskel; tegnKropp(); });
+  document.querySelectorAll("#side-kropp [data-okt]").forEach(el => el.onclick = () => {
+    valgtOkt = el.dataset.okt; tegnKropp();
+    if (el.classList.contains("linje")) window.scrollTo({ top: 0, behavior: "smooth" }); });
+  if ($("flere-okter")) $("flere-okter").onclick = () => { antallOkter += 20; tegnKropp(); };
+}
+
 // ---------- navigasjon ----------
 function visSide(side) {
   $("side-logg").classList.toggle("skjult", side !== "logg");
   $("side-analyse").classList.toggle("skjult", side !== "analyse");
+  $("side-kropp").classList.toggle("skjult", side !== "kropp");
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("aktiv", b.dataset.side === side));
   if (side === "analyse") tegnAnalyse();
+  if (side === "kropp") tegnKropp();
   window.scrollTo(0, 0);
 }
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => visSide(b.dataset.side));
