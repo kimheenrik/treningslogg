@@ -106,7 +106,7 @@ nav button.aktiv { background: var(--lys); color: var(--aksent-tekst); font-weig
 .melding { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(86px + env(safe-area-inset-bottom));
   background: var(--lys); color: var(--aksent-tekst); padding: 11px 18px; border-radius: 999px; font-size: 15px;
   font-weight: 500; z-index: 10; max-width: calc(100% - 32px); box-shadow: 0 8px 24px rgba(0, 0, 0, .35); }
-.tall-rutenett { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.tall-rutenett { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
 .tall-rutenett div { background: var(--felt); border: 1px solid var(--linje); border-radius: 16px; padding: 12px; }
 .tall-rutenett b { display: block; font-size: 30px; font-weight: 300; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .tall-rutenett span { font-size: 12px; color: var(--dempet); }
@@ -227,7 +227,7 @@ svg text { fill: var(--dempet); font-size: 18px; }
   <div class="kort">
     <h2>Økter per uke</h2>
     <div id="uke-graf"></div>
-    <p class="dempet" style="margin:6px 0 0">Stolpe: styrkeøkter (mål 3). Linje: løpeøkter fra Garmin.</p>
+    <p class="dempet" style="margin:6px 0 0">Stolpe: styrkeøkter (mål 3).<span id="lop-forklaring"> Linje: løpeøkter fra Garmin.</span></p>
   </div>
   <div id="detalj" class="skjult"></div>
   <h2 style="margin:16px 0 8px">Estimert max (1RM)</h2>
@@ -256,7 +256,17 @@ const SUPABASE_URL = "https://cpwzeoyctimvxpgizhoj.supabase.co";
 const SUPABASE_NOKKEL = "sb_publishable_0t4TAHFfCWiBfbck1gmc-Q_MIUBV8y5";
 const db = supabase.createClient(SUPABASE_URL, SUPABASE_NOKKEL);
 const $ = id => document.getElementById(id);
-const KO_NOKKEL = "trening-ko";
+
+// Eieren har løpedata fra Garmin og logger i styrke_sett. Medlemmer har sin egen logg uten løping.
+// Rollen ligger i app_metadata, som bare kan settes fra databasen (se database/medlemmer.sql).
+let medlem = false, settTabell = "styrke_sett", koNokkel = "trening-ko";
+function settRolle(bruker) {
+  medlem = bruker?.app_metadata?.trening === "medlem";
+  alleSett = [];
+  settTabell = medlem ? "styrke_sett_medlem" : "styrke_sett";
+  koNokkel = medlem ? `trening-ko-${bruker.id}` : "trening-ko";
+  $("lop-forklaring").classList.toggle("skjult", medlem);
+}
 
 let alleSett = [];        // all historikk, nyeste først
 let valgtFailure = false, valgtOppv = false;
@@ -275,13 +285,13 @@ function melding(t, ms = 2200) {
   const el = document.createElement("div"); el.className = "melding"; el.textContent = t;
   document.body.appendChild(el); setTimeout(() => el.remove(), ms);
 }
-function lesKo() { try { return JSON.parse(localStorage.getItem(KO_NOKKEL) || "[]"); } catch { return []; } }
-function skrivKo(k) { try { localStorage.setItem(KO_NOKKEL, JSON.stringify(k)); } catch {} }
+function lesKo() { try { return JSON.parse(localStorage.getItem(koNokkel) || "[]"); } catch { return []; } }
+function skrivKo(k) { try { localStorage.setItem(koNokkel, JSON.stringify(k)); } catch {} }
 
 // ---------- innlogging ----------
 async function start() {
   const { data } = await db.auth.getSession();
-  if (data.session) await visApp(); else visInnlogging();
+  if (data.session) { settRolle(data.session.user); await visApp(); } else visInnlogging();
 }
 function visInnlogging() {
   $("innlogging").classList.remove("skjult");
@@ -289,9 +299,10 @@ function visInnlogging() {
 }
 $("logg-inn").onclick = async () => {
   $("inn-melding").textContent = "Logger inn …";
-  const { error } = await db.auth.signInWithPassword({ email: $("epost").value.trim(), password: $("passord").value });
+  const { data, error } = await db.auth.signInWithPassword({ email: $("epost").value.trim(), password: $("passord").value });
   if (error) { $("inn-melding").textContent = "Feil: " + error.message; return; }
   $("inn-melding").textContent = "";
+  settRolle(data.user);
   await visApp();
 };
 $("ny-konto").onclick = async () => {
@@ -314,7 +325,7 @@ async function visApp() {
 async function hentAlt() {
   const sider = [];
   for (let fra = 0; ; fra += 1000) {
-    const { data, error } = await db.from("styrke_sett").select("*")
+    const { data, error } = await db.from(settTabell).select("*")
       .order("dato", { ascending: false }).order("ovelse").order("sett_nr").range(fra, fra + 999);
     if (error) {
       if (/JWT|auth|ikke tilgang/i.test(error.message)) { await db.auth.signOut(); visInnlogging(); }
@@ -390,7 +401,7 @@ $("lagre").onclick = async () => {
   const rad = { dato, ovelse, sett_nr: Math.max(0, ...settFor(ovelse, dato).map(s => s.sett_nr)) + 1, vekt_kg: vekt, reps,
     failure: valgtFailure, oppvarming: valgtOppv, notat: $("notat").value.trim() || null };
   $("lagre").disabled = true;
-  const { data, error } = await db.from("styrke_sett").insert(rad).select().single();
+  const { data, error } = await db.from(settTabell).insert(rad).select().single();
   $("lagre").disabled = false;
   if (error) {
     skrivKo([...lesKo(), rad]);
@@ -412,7 +423,7 @@ async function tomKo() {
   if (!ko.length) { $("ko").classList.add("skjult"); return; }
   const igjen = [];
   for (const rad of ko) {
-    const { data, error } = await db.from("styrke_sett").insert(rad).select().single();
+    const { data, error } = await db.from(settTabell).insert(rad).select().single();
     if (error) igjen.push(rad); else alleSett.unshift(data);
   }
   skrivKo(igjen);
@@ -474,7 +485,7 @@ function tegnLogg() {
       return;
     }
     b.disabled = true;
-    const { error } = await db.from("styrke_sett").delete().eq("id", s.id);
+    const { error } = await db.from(settTabell).delete().eq("id", s.id);
     if (error) { b.disabled = false; return melding("Kunne ikke slette: " + error.message, 3500); }
     alleSett = alleSett.filter(x => x.id !== s.id);
     melding(`Slettet ${settTekst(s)}`);
@@ -534,7 +545,7 @@ function linjegraf(punkter) {
 
 function stolpegraf(uker) {
   const B = 520, H = 170, v = { l: 24, r: 8, t: 10, b: 22 };
-  const maks = Math.max(4, ...uker.map(u => Math.max(u.styrkeokter, u.lopeokter)));
+  const maks = Math.max(4, ...uker.map(u => Math.max(u.styrkeokter, medlem ? 0 : u.lopeokter)));
   const bredde = (B - v.l - v.r) / uker.length;
   const Y = y => v.t + (1 - y / maks) * (H - v.t - v.b);
   let s = "";
@@ -544,18 +555,28 @@ function stolpegraf(uker) {
   uker.forEach((u, i) => {
     const x = v.l + i * bredde;
     s += `<rect x="${x + bredde * 0.18}" y="${Y(u.styrkeokter)}" width="${bredde * 0.64}" height="${Y(0) - Y(u.styrkeokter)}"
-      rx="3" fill="var(--aksent)"><title>Uke fra ${datoKort(u.uke)}: ${u.styrkeokter} styrke, ${u.lopeokter} løp (${kg(u.lope_km)} km)</title></rect>`;
+      rx="3" fill="var(--aksent)"><title>Uke fra ${datoKort(u.uke)}: ${u.styrkeokter} styrke${medlem ? "" : `, ${u.lopeokter} løp (${kg(u.lope_km)} km)`}</title></rect>`;
     if (i % 2 === uker.length % 2 || i === uker.length - 1)
       s += `<text x="${x + bredde / 2}" y="${H - 6}" text-anchor="middle">${datoKort(u.uke)}</text>`;
   });
-  s += `<polyline fill="none" stroke="var(--serie2)" stroke-width="2" points="${uker.map((u, i) => `${v.l + (i + 0.5) * bredde},${Y(u.lopeokter)}`).join(" ")}"/>`;
-  s += uker.map((u, i) => `<circle cx="${v.l + (i + 0.5) * bredde}" cy="${Y(u.lopeokter)}" r="3" fill="var(--serie2)"/>`).join("");
+  if (!medlem) s += `<polyline fill="none" stroke="var(--serie2)" stroke-width="2" points="${uker.map((u, i) => `${v.l + (i + 0.5) * bredde},${Y(u.lopeokter)}`).join(" ")}"/>`;
+  if (!medlem) s += uker.map((u, i) => `<circle cx="${v.l + (i + 0.5) * bredde}" cy="${Y(u.lopeokter)}" r="3" fill="var(--serie2)"/>`).join("");
   return `<svg viewBox="0 0 ${B} ${H}" width="100%" role="img" aria-label="Økter per uke">${s}</svg>`;
+}
+
+// Styrkeøkter de siste 12 ukene, regnet ut fra egen logg (medlemmer har ikke ukeoversikten med løping)
+function egneUker() {
+  const dager = new Set(alleSett.map(s => s.dato));
+  return Array.from({ length: 12 }, (_, i) => {
+    const d = new Date(ukeStart(iDag()) + "T12:00:00"); d.setDate(d.getDate() - 7 * (11 - i));
+    const uke = d.toLocaleDateString("sv-SE");
+    return { uke, styrkeokter: [...dager].filter(x => ukeStart(x) === uke).length };
+  });
 }
 
 async function tegnAnalyse() {
   // Uker
-  const { data: uker, error } = await db.rpc("ukeoversikt");
+  const { data: uker, error } = medlem ? { data: egneUker() } : await db.rpc("ukeoversikt");
   const denne = ukeStart(iDag());
   const lokaleDager = new Set(alleSett.filter(s => ukeStart(s.dato) === denne).map(s => s.dato));
   if (error) {
@@ -568,7 +589,7 @@ async function tegnAnalyse() {
   $("uke-tall").innerHTML = `
     <div><b>${lokaleDager.size}<span style="font-size:14px;color:var(--dempet)"> / 3</span></b><span>styrkeøkter</span></div>
     <div><b>${settUke}</b><span>arbeidssett</span></div>
-    <div><b>${u.lopeokter}</b><span>løpeøkter · ${kg(u.lope_km)} km</span></div>`;
+    ${medlem ? "" : `<div><b>${u.lopeokter}</b><span>løpeøkter · ${kg(u.lope_km)} km</span></div>`}`;
 
   // Øvelser
   const per = okterPerOvelse();
@@ -703,6 +724,8 @@ async function demo() {
     insert(r) { q._rad = r; return q; }, single: () => Promise.resolve({ data: { ...q._rad, id: nesteId++ }, error: null }),
     delete: () => q, then: res => res({ error: null }) }; return q; };
   db.rpc = async () => ({ data: t.uker, error: null });
+  // ?demo&medlem viser appen slik et medlem ser den
+  settRolle({ id: "demo", app_metadata: new URLSearchParams(location.search).has("medlem") ? { trening: "medlem" } : {} });
   await visApp();
 }
 if (new URLSearchParams(location.search).has("demo") && ["localhost", "127.0.0.1"].includes(location.hostname)) demo(); else start();
