@@ -151,6 +151,33 @@ svg text { fill: var(--dempet); font-size: 18px; }
 .linje .prikk.hoved { background: var(--blaa); }
 .linjer { margin: 0 -10px; }
 
+/* Program */
+.valg { display: flex; flex-wrap: wrap; gap: 8px; }
+.valg button { padding: 9px 15px; font-size: 15px; }
+.valg button[aria-pressed=true] { background: var(--lys); color: var(--aksent-tekst); border-color: transparent; font-weight: 600; }
+#side-program .valg + .kropp { max-width: 270px; }
+@media (max-width: 350px) { nav button { font-size: 14px; } }
+.valg.del { flex-wrap: nowrap; margin-bottom: 14px; }
+.valg.del button { flex: 1; padding: 10px 0; }
+.plan-liste { list-style: none; margin: 0 0 14px; padding: 0; }
+.plan-liste li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--linje); }
+.plan-liste li:first-child { border-top: 0; }
+.plan-liste span { color: var(--dempet); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.knapper { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.knapper button { flex: 1; white-space: nowrap; }
+.utkast-rad { border-top: 1px solid var(--linje); padding: 12px 0; }
+.utkast-rad .topplinje strong { font-weight: 500; overflow-wrap: anywhere; }
+.utkast-rad .topplinje div { flex: none; }
+.utkast-rad .rad { margin-top: 6px; }
+.utkast-rad label { margin: 0; }
+.utkast-rad input { font-size: 16px; font-weight: 400; padding: 9px 12px; margin-top: 4px; text-align: left; }
+.utkast-rad .topplinje button { width: 40px; height: 40px; padding: 0; }
+.plan-chips { display: flex; gap: 8px; overflow-x: auto; margin: 10px -16px 0; padding: 2px 16px; touch-action: pan-x; scrollbar-width: none; }
+.plan-chips::-webkit-scrollbar { display: none; }
+.plan-chips button { flex: none; padding: 9px 14px; font-size: 14px; }
+.plan-chips button.ferdig { color: var(--ok); }
+.plan-chips button[aria-pressed=true] { border-color: var(--blaa); background: var(--glass-sterk); }
+
 .ko { font-size: 13px; color: var(--fail); margin-top: 8px; }
 </style>
 </head>
@@ -179,7 +206,8 @@ svg text { fill: var(--dempet); font-size: 18px; }
     <h1 id="logg-tittel">Dagens økt</h1>
     <input id="dato" type="date" aria-label="Dato">
   </div>
-  <div class="kort">
+  <div class="kort skjult" id="dagens-plan"></div>
+  <div class="kort" id="logg-skjema">
     <label for="ovelse">Øvelse</label>
     <select id="ovelse"></select>
     <input id="ny-ovelse" class="skjult" placeholder="Navn på ny øvelse" style="margin-top:8px">
@@ -243,14 +271,22 @@ svg text { fill: var(--dempet); font-size: 18px; }
   <div id="kropp-okter"></div>
 </main>
 
+<!-- Program, bare for medlemmer -->
+<main id="side-program" class="skjult">
+  <h1>Program</h1>
+  <div id="program"></div>
+</main>
+
 <nav id="meny" class="skjult">
   <button data-side="logg" class="aktiv">Logg</button>
   <button data-side="analyse">Analyse</button>
+  <button data-side="program" id="nav-program" class="skjult">Program</button>
   <button data-side="kropp">Kropp</button>
 </nav>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="muskler.js"></script>
+<script src="program.js"></script>
 <script>
 const SUPABASE_URL = "https://cpwzeoyctimvxpgizhoj.supabase.co";
 const SUPABASE_NOKKEL = "sb_publishable_0t4TAHFfCWiBfbck1gmc-Q_MIUBV8y5";
@@ -266,8 +302,12 @@ function settRolle(bruker) {
   settTabell = medlem ? "styrke_sett_medlem" : "styrke_sett";
   koNokkel = medlem ? `trening-ko-${bruker.id}` : "trening-ko";
   $("lop-forklaring").classList.toggle("skjult", medlem);
+  $("nav-program").classList.toggle("skjult", !medlem);
+  planNokkel = `trening-plan-${bruker?.id}`;
+  egnePlaner = []; planFeil = ""; utkast = null; valgtePlan = null; valgteGrupper = []; runde = 0;
 }
 
+let planNokkel = "", egnePlaner = [], planFeil = "", utkast = null, valgtePlan = null, valgteGrupper = [], runde = 0;
 let alleSett = [];        // all historikk, nyeste først
 let valgtFailure = false, valgtOppv = false;
 const apneKort = new Map();  // "dato|øvelse" → åpen/lukket, når brukeren har valgt selv
@@ -295,7 +335,7 @@ async function start() {
 }
 function visInnlogging() {
   $("innlogging").classList.remove("skjult");
-  ["side-logg", "side-analyse", "side-kropp", "meny"].forEach(i => $(i).classList.add("skjult"));
+  ["side-logg", "side-analyse", "side-kropp", "side-program", "meny"].forEach(i => $(i).classList.add("skjult"));
 }
 $("logg-inn").onclick = async () => {
   $("inn-melding").textContent = "Logger inn …";
@@ -319,6 +359,7 @@ async function visApp() {
   visSide("logg");
   await hentAlt();
   await tomKo();
+  if (medlem) await hentPlaner();
 }
 
 // ---------- data ----------
@@ -344,7 +385,8 @@ function ovelsesListe() {
   const sist = new Map();
   for (const s of alleSett) if (!sist.has(s.ovelse)) sist.set(s.ovelse, s.dato);
   for (const s of lesKo()) if (!sist.has(s.ovelse)) sist.set(s.ovelse, s.dato);
-  return [...sist.entries()].sort((a, b) => b[1].localeCompare(a[1]) || a[0].localeCompare(b[0])).map(e => e[0]);
+  const brukt = [...sist.entries()].sort((a, b) => b[1].localeCompare(a[1]) || a[0].localeCompare(b[0])).map(e => e[0]);
+  return [...new Set([...brukt, ...(dagensPlan()?.ovelser.map(o => o.navn) ?? [])])];
 }
 function fyllOvelser() {
   const sel = $("ovelse"), valgt = sel.value;
@@ -410,6 +452,11 @@ $("lagre").onclick = async () => {
     alleSett.unshift(data);
     melding(`Lagret: ${settTekst(data)}`);
   }
+  const mal = dagensPlan()?.dato === dato && dagensPlan().ovelser.find(o => o.navn === ovelse);
+  if (mal && !rad.oppvarming && antallGjort(ovelse, dato) === mal.sett) {
+    const neste = dagensPlan().ovelser.find(o => antallGjort(o.navn, dato) < o.sett);
+    melding(neste ? `${ovelse} er ferdig. Neste: ${neste.navn}` : "Hele planen er gjennomført!", 3500);
+  }
   apneKort.delete(dato + "|" + ovelse);  // øvelsen du nettopp lagret i, vises åpen
   valgtFailure = valgtOppv = false;
   $("b-failure").classList.remove("pa"); $("b-oppv").classList.remove("pa");
@@ -435,6 +482,7 @@ window.addEventListener("online", tomKo);
 document.addEventListener("visibilitychange", () => { if (!document.hidden && lesKo().length) tomKo(); });
 
 function tegnLogg() {
+  tegnDagensPlan();
   const dato = $("dato").value;
   $("logg-tittel").textContent = dato === iDag() ? "Dagens økt" : `Økt ${datoKort(dato)}`;
   const dagens = [...alleSett, ...lesKo().map(s => ({ ...s, venter: true }))].filter(s => s.dato === dato);
@@ -702,14 +750,226 @@ function tegnKropp() {
   if ($("flere-okter")) $("flere-okter").onclick = () => { antallOkter += 20; tegnKropp(); };
 }
 
+// ---------- program ----------
+// Planen for i dag ligger på telefonen og gjelder bare datoen den ble startet.
+function dagensPlan() {
+  if (!medlem) return null;
+  try { const p = JSON.parse(localStorage.getItem(planNokkel)); return p?.dato === iDag() ? p : null; } catch { return null; }
+}
+const antallGjort = (ovelse, dato) => settFor(ovelse, dato).filter(s => !s.oppvarming).length;
+const malTekst = o => `${o.sett} sett${o.reps ? ` × ${o.reps}` : ""}`;
+
+function startPlan(plan) {
+  try { localStorage.setItem(planNokkel, JSON.stringify({ dato: iDag(), navn: plan.navn, ovelser: plan.ovelser })); }
+  catch { return melding("Kunne ikke starte planen på denne telefonen."); }
+  $("dato").value = iDag();
+  visSide("logg");
+  velgFraPlan((plan.ovelser.find(o => antallGjort(o.navn, iDag()) < o.sett) ?? plan.ovelser[0]).navn);
+}
+
+function velgFraPlan(navn) {
+  fyllOvelser();
+  $("ovelse").value = navn;
+  // Uten historikk skal ikke tallene fra forrige øvelse bli stående
+  if (![...alleSett, ...lesKo()].some(s => s.ovelse === navn)) {
+    $("vekt").value = BANK.get(navn)?.kroppsvekt ? 0 : "";
+    $("reps").value = parseInt(dagensPlan()?.ovelser.find(o => o.navn === navn)?.reps, 10) || "";
+  }
+  oppdaterOvelse(); tegnLogg();
+}
+
+function tegnDagensPlan() {
+  const plan = dagensPlan(), el = $("dagens-plan"), vis = plan && $("dato").value === plan.dato;
+  el.classList.toggle("skjult", !vis);
+  if (!vis) return;
+  const aktiv = plan.ovelser.find(o => o.navn === valgtOvelse());
+  const rull = el.querySelector(".plan-chips")?.scrollLeft ?? 0;
+  el.innerHTML = `
+    <div class="topplinje"><strong>${esc(plan.navn)}</strong><button class="liten" id="avslutt-plan">Avslutt</button></div>
+    <div class="plan-chips">${plan.ovelser.map(o => { const n = antallGjort(o.navn, plan.dato);
+      return `<button data-plan-ovelse="${esc(o.navn)}" class="${n >= o.sett ? "ferdig" : ""}" aria-pressed="${o === aktiv}">${esc(o.navn)} ${n}/${o.sett}</button>`; }).join("")}</div>
+    ${aktiv ? `<div class="forrige">Mål: <b>${esc(malTekst(aktiv))}</b></div>` : ""}`;
+  const chips = el.querySelector(".plan-chips"), valgt = chips.querySelector("[aria-pressed=true]");
+  chips.scrollLeft = rull;
+  if (valgt && (valgt.offsetLeft < rull || valgt.offsetLeft + valgt.offsetWidth > rull + chips.clientWidth)) chips.scrollLeft = valgt.offsetLeft - 16;
+  chips.querySelectorAll("button").forEach(b => b.onclick = () => velgFraPlan(b.dataset.planOvelse));
+  $("avslutt-plan").onclick = () => { localStorage.removeItem(planNokkel); fyllOvelser(); tegnLogg(); };
+}
+
+async function hentPlaner() {
+  const { data, error } = await db.from("program_medlem").select("*").order("navn");
+  planFeil = error ? "Kunne ikke hente planene dine. Prøv igjen senere." : "";
+  egnePlaner = data ?? [];
+  if (!$("side-program").classList.contains("skjult") && !utkast) tegnProgram();
+}
+
+const planListe = ovelser => `<ul class="plan-liste">${ovelser.map(o => `<li>${esc(o.navn)}<span>${esc(malTekst(o))}</span></li>`).join("")}</ul>`;
+const planRad = (p, nokkel, under) => `<button class="linje" data-apne="${nokkel}"><span><strong>${esc(p.navn)}</strong><span class="dempet">${esc(under)}</span></span><em>›</em></button>`;
+const musklerIPlan = ovelser => {
+  const niva = {};
+  for (const g of musklerIOkt(ovelser.map(o => ({ ovelse: o.navn }))).liste) niva[g.id] = g.hoved ? "hoved" : "hjelp";
+  return niva;
+};
+let programDel = "forslag";
+
+function tegnProgram() {
+  const el = $("program");
+  if (utkast) return tegnUtkast(el);
+  if (valgtePlan) return tegnPlan(el, valgtePlan);
+  const deler = { forslag: "Forslag", ferdige: "Ferdige", mine: "Mine" };
+  el.innerHTML = `<div class="valg del">${Object.entries(deler).map(([id, navn]) =>
+    `<button data-del="${id}" aria-pressed="${id === programDel}">${navn}</button>`).join("")}</div>` +
+    { forslag: forslagHtml, ferdige: ferdigeHtml, mine: mineHtml }[programDel]();
+  el.querySelectorAll("[data-del]").forEach(b => b.onclick = () => { programDel = b.dataset.del; tegnProgram(); });
+  el.querySelectorAll("[data-gruppe]").forEach(b => b.onclick = () => veksleGruppe(b.dataset.gruppe));
+  el.querySelectorAll("[data-muskel]").forEach(b => b.onclick = () =>
+    veksleGruppe(Object.keys(GRUPPER).find(g => GRUPPER[g].muskler.includes(b.dataset.muskel))));
+  el.querySelectorAll("[data-apne]").forEach(b => b.onclick = () => {
+    const [d, v] = b.dataset.apne.split(":");
+    valgtePlan = d === "mine" ? egnePlaner.find(p => p.id === +v) : PROGRAMMER[d].varianter[v];
+    tegnProgram(); window.scrollTo(0, 0);
+  });
+  const forslag = () => ({ navn: valgteGrupper.map(g => GRUPPER[g].navn).join(", "), ovelser: foreslaOkt(valgteGrupper, runde) });
+  if ($("andre-ovelser")) $("andre-ovelser").onclick = () => { runde++; tegnProgram(); };
+  if ($("start-plan")) $("start-plan").onclick = () => startPlan(forslag());
+  if ($("tilpass")) $("tilpass").onclick = () => apneUtkast(forslag());
+  if ($("ny-plan")) $("ny-plan").onclick = () => apneUtkast({ navn: "", ovelser: [] });
+}
+function veksleGruppe(g) {
+  valgteGrupper = Object.keys(GRUPPER).filter(x => valgteGrupper.includes(x) !== (x === g));
+  runde = 0; tegnProgram();
+}
+
+function forslagHtml() {
+  const niva = Object.fromEntries(valgteGrupper.flatMap(g => GRUPPER[g].muskler.map(m => [m, "hoved"])));
+  return `<div class="kort">
+      <h2>Hva vil du trene?</h2>
+      <div class="valg">${Object.entries(GRUPPER).map(([id, g]) =>
+        `<button data-gruppe="${id}" aria-pressed="${valgteGrupper.includes(id)}">${g.navn}</button>`).join("")}</div>
+      ${tegnKroppSvg(niva, null, "Kroppen forfra og bakfra med det du har valgt å trene")}
+      ${valgteGrupper.length ? "" : `<p class="muskel-info">Velg én eller flere, eller trykk på kroppen.</p>`}
+    </div>
+    ${valgteGrupper.length ? `<div class="kort">
+      <h2>Forslag til økt</h2>
+      ${planListe(foreslaOkt(valgteGrupper, runde))}
+      <button class="hoved" id="start-plan">Start økta</button>
+      <div class="knapper"><button class="liten" id="andre-ovelser">Andre øvelser</button><button class="liten" id="tilpass">Tilpass og lagre</button></div>
+    </div>` : ""}`;
+}
+const ferdigeHtml = () => PROGRAMMER.map((d, i) => `<div class="kort">
+    <h2 style="margin-bottom:2px">${d.dag}</h2><p class="dempet" style="margin:0 0 6px">${d.beskrivelse}</p>
+    <div class="linjer">${d.varianter.map((v, j) => planRad(v, `${i}:${j}`, `${v.ovelser.length} øvelser`)).join("")}</div>
+  </div>`).join("");
+const mineHtml = () => `<div class="kort">
+    <h2>Mine planer</h2>
+    ${planFeil ? `<p class="ko">${planFeil}</p>` : egnePlaner.length
+      ? `<div class="linjer">${egnePlaner.map(p => planRad(p, `mine:${p.id}`, p.ovelser.map(o => o.navn).join(", "))).join("")}</div>`
+      : `<p class="dempet">Ingen planer ennå. Lag din egen, eller åpne et ferdig program og tilpass det.</p>`}
+    <div style="height:10px"></div>
+    <button class="hoved" id="ny-plan">Lag egen plan</button>
+  </div>`;
+
+function tegnPlan(el, plan) {
+  el.innerHTML = `<div class="kort">
+      <div class="topplinje" style="margin-bottom:8px"><h2 style="margin:0">${esc(plan.navn)}</h2><button class="liten" id="tilbake">Tilbake</button></div>
+      ${planListe(plan.ovelser)}
+      <p class="dempet">Velg en vekt der du kunne klart et par repetisjoner til.</p>
+      <button class="hoved" id="start-plan">Start økta</button>
+      <div class="knapper"><button class="liten" id="tilpass">${plan.id ? "Rediger" : "Tilpass og lagre"}</button>
+        ${plan.id ? `<button class="liten" id="slett-plan">Slett</button>` : ""}</div>
+    </div>
+    <div class="kort"><h2>Dette trener du</h2>${tegnKroppSvg(musklerIPlan(plan.ovelser), null, "Kroppen forfra og bakfra med musklene planen trener")}
+      <div class="forklaring"><span><i class="hoved"></i>Hovedmuskel</span><span><i class="hjelp"></i>Hjelpemuskel</span></div></div>`;
+  $("tilbake").onclick = () => { valgtePlan = null; tegnProgram(); };
+  $("start-plan").onclick = () => startPlan(plan);
+  $("tilpass").onclick = () => apneUtkast(plan);
+  // Samme som for sett: første trykk ber om bekreftelse, andre sletter
+  if (plan.id) $("slett-plan").onclick = async ({ currentTarget: b }) => {
+    if (!b.classList.contains("bekreft")) {
+      b.classList.add("slett", "bekreft"); b.textContent = "Trykk igjen for å slette";
+      setTimeout(() => { b.classList.remove("slett", "bekreft"); b.textContent = "Slett"; }, 3000);
+      return;
+    }
+    b.disabled = true;
+    const { error } = await db.from("program_medlem").delete().eq("id", plan.id);
+    if (error) { b.disabled = false; return melding("Kunne ikke slette planen. Prøv igjen.", 3500); }
+    egnePlaner = egnePlaner.filter(p => p.id !== plan.id);
+    valgtePlan = null; programDel = "mine"; melding("Planen er slettet"); tegnProgram();
+  };
+}
+
+function apneUtkast(plan) {
+  utkast = { id: plan.id, navn: plan.navn, ovelser: plan.ovelser.map(o => ({ ...o })) };
+  tegnProgram(); window.scrollTo(0, 0);
+}
+function tegnUtkast(el) {
+  el.innerHTML = `<div class="kort">
+      <h2>${utkast.id ? "Rediger plan" : "Ny plan"}</h2>
+      <label for="plan-navn">Navn</label>
+      <input id="plan-navn" maxlength="60" placeholder="For eksempel Mandag" value="${esc(utkast.navn)}">
+      <div style="height:14px"></div>
+      ${utkast.ovelser.map((o, i) => `<div class="utkast-rad">
+        <div class="topplinje"><strong>${esc(o.navn)}</strong><div>
+          <button data-opp="${i}" aria-label="Flytt ${esc(o.navn)} opp" ${i ? "" : "disabled"}>↑</button>
+          <button data-fjern="${i}" aria-label="Fjern ${esc(o.navn)}">✕</button></div></div>
+        <div class="rad"><label>Sett<input data-felt="sett" data-i="${i}" type="number" inputmode="numeric" min="1" max="10" value="${esc(o.sett)}"></label>
+          <label>Reps<input data-felt="reps" data-i="${i}" maxlength="12" value="${esc(o.reps)}"></label></div>
+      </div>`).join("")}
+      <div class="utkast-rad">
+        <label for="legg-til">Legg til øvelse</label>
+        <select id="legg-til" style="margin-top:6px"><option value="">Velg øvelse …</option><option value="__egen">+ Skriv inn egen øvelse</option>
+          ${Object.entries(OVELSESBANK).map(([g, liste]) => `<optgroup label="${GRUPPER[g].navn}">${liste
+            .filter(([n]) => !utkast.ovelser.some(o => o.navn === n)).map(([n]) => `<option>${n}</option>`).join("")}</optgroup>`).join("")}</select>
+        <div class="rad skjult" id="egen-rad" style="margin-top:8px"><input id="egen-ovelse" maxlength="80" placeholder="Navn på øvelsen" aria-label="Navn på øvelsen" style="margin:0">
+          <button id="legg-til-egen" style="flex:none">Legg til</button></div>
+      </div>
+      <button class="hoved" id="lagre-plan">Lagre plan</button>
+      <div class="knapper"><button class="liten" id="avbryt">Avbryt</button></div>
+    </div>`;
+  $("plan-navn").oninput = e => { utkast.navn = e.target.value; };
+  el.querySelectorAll("[data-felt]").forEach(f => f.oninput = () => { utkast.ovelser[f.dataset.i][f.dataset.felt] = f.value; });
+  el.querySelectorAll("[data-fjern]").forEach(b => b.onclick = () => { utkast.ovelser.splice(+b.dataset.fjern, 1); tegnProgram(); });
+  el.querySelectorAll("[data-opp]").forEach(b => b.onclick = () => {
+    const i = +b.dataset.opp, o = utkast.ovelser;
+    [o[i - 1], o[i]] = [o[i], o[i - 1]]; tegnProgram();
+  });
+  const leggTil = navn => {
+    if (!navn) return;
+    if (utkast.ovelser.some(o => o.navn.toLowerCase() === navn.toLowerCase())) return melding("Øvelsen er allerede med.");
+    if (utkast.ovelser.length >= 20) return melding("En plan kan ha opptil 20 øvelser.");
+    utkast.ovelser.push({ navn, sett: 3, reps: BANK.get(navn)?.reps ?? "8–12" }); tegnProgram();
+  };
+  $("legg-til").onchange = e => {
+    const egen = e.target.value === "__egen";
+    $("egen-rad").classList.toggle("skjult", !egen);
+    if (egen) $("egen-ovelse").focus(); else leggTil(e.target.value);
+  };
+  $("legg-til-egen").onclick = () => leggTil($("egen-ovelse").value.trim());
+  $("avbryt").onclick = () => { utkast = null; tegnProgram(); };
+  $("lagre-plan").onclick = async () => {
+    const rad = ryddPlan(utkast), id = utkast.id;
+    if (!rad.navn) return melding("Gi planen et navn.");
+    if (!rad.ovelser.length) return melding("Legg til minst én øvelse.");
+    $("lagre-plan").disabled = true;
+    const sporring = db.from("program_medlem");
+    const { data, error } = await (id ? sporring.update(rad).eq("id", id) : sporring.insert(rad)).select().single();
+    if (error) { $("lagre-plan").disabled = false; return melding("Kunne ikke lagre planen. Sjekk nettet og prøv igjen.", 3500); }
+    egnePlaner = [...egnePlaner.filter(p => p.id !== id), data].sort((a, b) => a.navn.localeCompare(b.navn, "nb"));
+    utkast = null; valgtePlan = data; programDel = "mine"; planFeil = "";
+    melding("Planen er lagret"); tegnProgram(); window.scrollTo(0, 0);
+  };
+}
+
 // ---------- navigasjon ----------
 function visSide(side) {
   $("side-logg").classList.toggle("skjult", side !== "logg");
   $("side-analyse").classList.toggle("skjult", side !== "analyse");
   $("side-kropp").classList.toggle("skjult", side !== "kropp");
+  $("side-program").classList.toggle("skjult", side !== "program");
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("aktiv", b.dataset.side === side));
   if (side === "analyse") tegnAnalyse();
   if (side === "kropp") tegnKropp();
+  if (side === "program") tegnProgram();
   window.scrollTo(0, 0);
 }
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => visSide(b.dataset.side));
@@ -719,10 +979,10 @@ db.auth.onAuthStateChange((hendelse) => { if (hendelse === "SIGNED_OUT") visInnl
 async function demo() {
   const t = await fetch("test-data.json").then(r => r.json());
   let nesteId = 1e6;
-  db.from = () => { const q = { select: () => q, order: () => q, eq: () => q,
+  db.from = () => { const q = { select: () => q, order: () => q, eq: (_, id) => { q._id = id; return q; },
     range: () => Promise.resolve({ data: t.sett, error: null }),
-    insert(r) { q._rad = r; return q; }, single: () => Promise.resolve({ data: { ...q._rad, id: nesteId++ }, error: null }),
-    delete: () => q, then: res => res({ error: null }) }; return q; };
+    insert(r) { q._rad = r; return q; }, single: () => Promise.resolve({ data: { ...q._rad, id: q._id ?? nesteId++ }, error: null }),
+    update(r) { q._rad = r; return q; }, delete: () => q, then: res => res({ error: null }) }; return q; };
   db.rpc = async () => ({ data: t.uker, error: null });
   // ?demo&medlem viser appen slik et medlem ser den
   settRolle({ id: "demo", app_metadata: new URLSearchParams(location.search).has("medlem") ? { trening: "medlem" } : {} });

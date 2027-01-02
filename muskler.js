@@ -114,12 +114,12 @@ const BAKSIDE = [
 ];
 
 // niva: { muskel: "hoved" | "hjelp" }. Resten tegnes som ikke trent.
-function tegnKroppSvg(niva, valgt) {
+function tegnKroppSvg(niva, valgt, beskrivelse = "Kroppen forfra og bakfra med musklene du trente") {
   const halvdel = deler => `<path class="omriss" d="${OMRISS}"/>` + deler.map(([id, d]) =>
     `<path class="muskel ${niva[id] || ""}${id === valgt ? " valgt" : ""}" data-muskel="${id}" d="${d}"/>`).join("");
   const figur = (deler, x, navn) => `<g transform="translate(${x} 0)"><g>${halvdel(deler)}</g>
     <g transform="scale(-1 1)">${halvdel(deler)}</g><text y="440" text-anchor="middle">${navn}</text></g>`;
-  return `<svg class="kropp" viewBox="0 0 340 446" role="img" aria-label="Kroppen forfra og bakfra med musklene du trente">
+  return `<svg class="kropp" viewBox="0 0 340 446" role="img" aria-label="${beskrivelse}">
     ${figur(FORSIDE, 85, "Forside")}${figur(BAKSIDE, 255, "Bakside")}</svg>`;
 }
 
